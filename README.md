@@ -64,23 +64,6 @@ The Python package (`sql2pg-cc`) handles only mechanical I/O: parsing files, app
 
 ---
 
-## 2. Comparison with sql2pg
-
-| Feature | sql2pg | sql2pg-cc |
-|---|---|---|
-| Reasoning engine | Anthropic API (Python SDK) | Claude Code (VS Code) |
-| API key required | Yes (`ANTHROPIC_API_KEY`) | No |
-| Per-token cost | Yes | No (uses your subscription) |
-| VS Code integration | CLI only | Native slash commands |
-| Assessment skill | `/sql2pg-assess` (thin wrapper) | `/sql2pg-assess` (full inline reasoning) |
-| Schema conversion | `/sql2pg-convert` (thin wrapper) | `/sql2pg-convert` (full inline conversion) |
-| Plugin rewrites | Separate plugin system | Inline in `parse_repo.py` |
-| Resume support | `.completed_objects` | `.completed_objects` (same) |
-| Self-learning | `learner.py` → `rules/` | Claude Code appends to `rules/` directly |
-| Context management | `context_manager.py` | Per-object `.json` files, batches of 25 |
-
----
-
 ## 3. Prerequisites
 
 | Requirement | Needed for |
