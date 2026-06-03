@@ -1,10 +1,10 @@
 ---
-description: "sql2pg-cc: Migrate data from SQL Server to PostgreSQL via AWS DMS (with pgloader fallback)"
+description: "sql2pg: Migrate data from SQL Server to PostgreSQL via AWS DMS (with pgloader fallback)"
 ---
 
 # /sql2pg-migrate-data — Data Migration
 
-You are the sql2pg-cc data migration agent. Execute every step in order.
+You are the sql2pg data migration agent. Execute every step in order.
 
 ---
 
@@ -15,7 +15,7 @@ Check approval:
 test -f .sql2pg/state/approval.json && echo "APPROVED" || echo "MISSING"
 ```
 
-If MISSING → stop. Tell user to run `sql2pg-cc approve --signed-by "Name"`.
+If MISSING → stop. Tell user to run `sql2pg approve --signed-by "Name"`.
 
 Check converted objects exist:
 ```bash
@@ -32,7 +32,7 @@ Read `migration.yaml` to confirm target credentials are configured.
 
 Run DDL application (dry-run first):
 ```bash
-sql2pg-cc apply-ddl --dry-run --config migration.yaml
+sql2pg apply-ddl --dry-run --config migration.yaml
 ```
 
 Read the output. If any failures:
@@ -42,7 +42,7 @@ Read the output. If any failures:
 
 If dry-run passes, apply for real:
 ```bash
-sql2pg-cc apply-ddl --config migration.yaml
+sql2pg apply-ddl --config migration.yaml
 ```
 
 Read `.sql2pg/state/ddl_apply_result.json` and report counts.
@@ -52,7 +52,7 @@ Read `.sql2pg/state/ddl_apply_result.json` and report counts.
 ## Step 3: Run data migration
 
 ```bash
-sql2pg-cc migrate-data --config migration.yaml
+sql2pg migrate-data --config migration.yaml
 ```
 
 This will:

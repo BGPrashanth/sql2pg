@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Install sql2pg-cc skills to ~/.claude/skills/sql2pg/ (same namespace as sql2pg — replaces them)."""
+"""Install sql2pg skills to ~/.claude/skills/sql2pg/ (same namespace as sql2pg — replaces them)."""
 
 import shutil
 from pathlib import Path

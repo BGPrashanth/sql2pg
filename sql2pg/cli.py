@@ -1,17 +1,17 @@
-"""sql2pg-cc CLI entry point.
+"""sql2pg CLI entry point.
 
 Commands:
-  sql2pg-cc init             — scaffold migration.yaml, CLAUDE.md, .sql2pg/ into current dir
-  sql2pg-cc install-skills   — copy skills/ → ~/.claude/skills/sql2pg/
-  sql2pg-cc parse            — parse repo + apply plugins → .sql2pg/state/objects*
-  sql2pg-cc approve-design   — validate + promote design_decisions_draft.yaml
-  sql2pg-cc approve          — record human approval (writes .sql2pg/state/approval.json)
-  sql2pg-cc apply-ddl        — apply converted_objects/ DDL to target PostgreSQL
-  sql2pg-cc migrate-data     — migrate data via AWS DMS
-  sql2pg-cc validate         — validate migrated data (row counts + query diff + smoke tests)
-  sql2pg-cc report           — generate HTML/PDF reports
-  sql2pg-cc sign-off         — record app regression sign-off from JUnit XML
-  sql2pg-cc eval             — run eval suite (--plugin for fast CI eval)
+  sql2pg init             — scaffold migration.yaml, CLAUDE.md, .sql2pg/ into current dir
+  sql2pg install-skills   — copy skills/ → ~/.claude/skills/sql2pg/
+  sql2pg parse            — parse repo + apply plugins → .sql2pg/state/objects*
+  sql2pg approve-design   — validate + promote design_decisions_draft.yaml
+  sql2pg approve          — record human approval (writes .sql2pg/state/approval.json)
+  sql2pg apply-ddl        — apply converted_objects/ DDL to target PostgreSQL
+  sql2pg migrate-data     — migrate data via AWS DMS
+  sql2pg validate         — validate migrated data (row counts + query diff + smoke tests)
+  sql2pg report           — generate HTML/PDF reports
+  sql2pg sign-off         — record app regression sign-off from JUnit XML
+  sql2pg eval             — run eval suite (--plugin for fast CI eval)
 """
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ console = Console()
 
 # ── helpers ──────────────────────────────────────────────────────────────────
 
-_PACKAGE_ROOT = Path(__file__).parent.parent   # C:\BG\sql2pg-cc
+_PACKAGE_ROOT = Path(__file__).parent.parent   # C:\BG\sql2pg
 
 
 def _resolve_config(config: str) -> Path:
@@ -40,9 +40,9 @@ def _resolve_config(config: str) -> Path:
 # ── CLI group ─────────────────────────────────────────────────────────────────
 
 @click.group()
-@click.version_option(package_name="sql2pg-cc")
+@click.version_option(package_name="sql2pg")
 def main() -> None:
-    """sql2pg-cc — SQL Server → PostgreSQL migration accelerator (Claude Code native)."""
+    """sql2pg — SQL Server → PostgreSQL migration accelerator (Claude Code native)."""
 
 
 # ── init ──────────────────────────────────────────────────────────────────────
@@ -104,10 +104,10 @@ def cmd_init(force: bool) -> None:
         content = gitignore.read_text(encoding="utf-8")
         if ".sql2pg/" not in content:
             with gitignore.open("a", encoding="utf-8") as f:
-                f.write("\n# sql2pg-cc state (not committed)\n.sql2pg/\n")
+                f.write("\n# sql2pg state (not committed)\n.sql2pg/\n")
             console.print("[green]✓[/] Appended .sql2pg/ to .gitignore")
     else:
-        gitignore.write_text("# sql2pg-cc state (not committed)\n.sql2pg/\n", encoding="utf-8")
+        gitignore.write_text("# sql2pg state (not committed)\n.sql2pg/\n", encoding="utf-8")
         console.print("[green]✓[/] Created .gitignore with .sql2pg/ entry")
 
     console.print()
@@ -144,7 +144,7 @@ def cmd_install_skills() -> None:
 @click.option("--config", default="migration.yaml", help="Path to migration.yaml")
 def cmd_parse(config: str) -> None:
     """Parse repo SQL files, apply deterministic plugin rewrites, write .sql2pg/state/objects*."""
-    from sql2pg_cc.parse_repo import parse_repo
+    from sql2pg.parse_repo import parse_repo
     cfg_path = _resolve_config(config)
     parse_repo(str(cfg_path))
 
@@ -154,7 +154,7 @@ def cmd_parse(config: str) -> None:
 @main.command("approve-design")
 def cmd_approve_design() -> None:
     """Validate + promote design_decisions_draft.yaml → design_decisions.json."""
-    from sql2pg_cc.approve_design import approve_design
+    from sql2pg.approve_design import approve_design
     approve_design()
 
 
@@ -165,7 +165,7 @@ def cmd_approve_design() -> None:
 @click.option("--signed-by", default="", help="Name of approver")
 def cmd_approve(config: str, signed_by: str) -> None:
     """Record human approval for live migration phases (writes .sql2pg/state/approval.json)."""
-    from sql2pg_cc.approve import approve
+    from sql2pg.approve import approve
     approve(config_path=config, signed_by=signed_by)
 
 
@@ -176,7 +176,7 @@ def cmd_approve(config: str, signed_by: str) -> None:
 @click.option("--dry-run", is_flag=True, default=False, help="Roll back all changes after applying")
 def cmd_apply_ddl(config: str, dry_run: bool) -> None:
     """Apply converted DDL files from .sql2pg/converted_objects/ to target PostgreSQL."""
-    from sql2pg_cc.apply_ddl import apply_ddl
+    from sql2pg.apply_ddl import apply_ddl
     cfg_path = _resolve_config(config)
     apply_ddl(str(cfg_path), dry_run=dry_run)
 
@@ -187,7 +187,7 @@ def cmd_apply_ddl(config: str, dry_run: bool) -> None:
 @click.option("--config", default="migration.yaml", help="Path to migration.yaml")
 def cmd_migrate_data(config: str) -> None:
     """Migrate data from SQL Server to PostgreSQL via AWS DMS (with pgloader fallback)."""
-    from sql2pg_cc.run_dms import run_dms
+    from sql2pg.run_dms import run_dms
     cfg_path = _resolve_config(config)
     run_dms(str(cfg_path))
 
@@ -198,7 +198,7 @@ def cmd_migrate_data(config: str) -> None:
 @click.option("--config", default="migration.yaml", help="Path to migration.yaml")
 def cmd_validate(config: str) -> None:
     """Validate migrated data — row counts, query diff, smoke tests."""
-    from sql2pg_cc.validate import validate
+    from sql2pg.validate import validate
     cfg_path = _resolve_config(config)
     validate(str(cfg_path))
 
@@ -211,7 +211,7 @@ def cmd_validate(config: str) -> None:
               help="Which report to generate")
 def cmd_report(config: str, phase: str) -> None:
     """Generate HTML (and optional PDF) migration or assessment reports."""
-    from sql2pg_cc.render_report import render_report
+    from sql2pg.render_report import render_report
     cfg_path = _resolve_config(config)
     render_report(str(cfg_path), phase=phase)
 
@@ -279,6 +279,6 @@ def cmd_sign_off(results_file: str, signed_by: str, config: str) -> None:
 @click.option("--expected-dir", default="evals/plugin/expected", help="Plugin expected directory")
 def cmd_eval(plugin: bool, fixtures_dir: str, expected_dir: str) -> None:
     """Run conversion quality evals. Use --plugin for fast CI plugin-only eval."""
-    from sql2pg_cc.eval_plugins import run_plugin_eval
+    from sql2pg.eval_plugins import run_plugin_eval
     rc = run_plugin_eval(fixtures_dir=fixtures_dir, expected_dir=expected_dir)
     sys.exit(rc)

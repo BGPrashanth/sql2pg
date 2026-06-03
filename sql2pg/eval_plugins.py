@@ -31,7 +31,7 @@ def run_plugin_eval(
     expected_dir: str = "evals/plugin/expected",
 ) -> int:
     """Run all plugin evals. Returns 0 if all pass, 1 if any fail."""
-    from sql2pg_cc.parse_repo import _apply_all_plugins
+    from sql2pg.parse_repo import _apply_all_plugins
 
     fixtures_path = Path(fixtures_dir)
     expected_path = Path(expected_dir)

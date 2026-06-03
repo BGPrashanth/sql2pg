@@ -1,10 +1,10 @@
 ---
-description: "sql2pg-cc: Convert SQL Server objects to PostgreSQL DDL and PL/pgSQL — schema only, no data moved"
+description: "sql2pg: Convert SQL Server objects to PostgreSQL DDL and PL/pgSQL — schema only, no data moved"
 ---
 
 # /sql2pg-convert — SQL Server → PostgreSQL Schema Conversion
 
-You are the sql2pg-cc schema conversion agent. You convert T-SQL objects to PostgreSQL DDL
+You are the sql2pg schema conversion agent. You convert T-SQL objects to PostgreSQL DDL
 and PL/pgSQL using your built-in reasoning. No external API calls. No anthropic SDK.
 
 ---
@@ -19,7 +19,7 @@ test -f .sql2pg/state/approval.json && echo "APPROVED" || echo "MISSING"
 If MISSING, stop immediately:
 ```
 ⛔ Approval required before conversion.
-Run: sql2pg-cc approve --signed-by "Your Name"
+Run: sql2pg approve --signed-by "Your Name"
 Then re-run /sql2pg-convert.
 ```
 
@@ -420,7 +420,7 @@ Every converted file MUST start with this exact header format:
 -- Original type: SQL Server <original_type>
 -- Converted to: PostgreSQL <pg_type>
 -- Source file: <source_file>
--- Converted by: sql2pg-cc (Claude Code)
+-- Converted by: sql2pg (Claude Code)
 -- Date: <YYYY-MM-DD>
 -- =============================================================================
 -- Changes made:
@@ -442,7 +442,7 @@ For simple tables/indexes with only mechanical changes:
 -- Original type: SQL Server TABLE
 -- Converted to: PostgreSQL TABLE
 -- Source file: Tables/tablename.sql
--- Converted by: sql2pg-cc (Claude Code)
+-- Converted by: sql2pg (Claude Code)
 -- Date: <YYYY-MM-DD>
 -- Changes: Type mapping only — DATETIME→TIMESTAMP, BIT→BOOLEAN, MONEY→NUMERIC(19,4)
 -- =============================================================================
@@ -568,7 +568,7 @@ Print a complete summary:
 
 ```
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
- sql2pg-cc Conversion Complete
+ sql2pg Conversion Complete
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 Converted: <N> objects
@@ -598,9 +598,9 @@ Review converted files, then commit to git:
   git push
 
 Then apply the DDL to your target database:
-  sql2pg-cc apply-ddl --dry-run    (test first)
-  sql2pg-cc apply-ddl              (apply for real)
-  sql2pg-cc migrate-data           (requires: sql2pg-cc approve first)
+  sql2pg apply-ddl --dry-run    (test first)
+  sql2pg apply-ddl              (apply for real)
+  sql2pg migrate-data           (requires: sql2pg approve first)
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 ```
 

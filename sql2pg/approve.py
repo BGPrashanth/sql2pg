@@ -29,5 +29,5 @@ def approve(config_path: str = "migration.yaml", signed_by: str = "") -> None:
     print(f"  At:          {approval['approved_at']}")
     print()
     print("You may now run:")
-    print("  sql2pg-cc apply-ddl   — apply converted schema to target PostgreSQL")
-    print("  sql2pg-cc migrate-data — run AWS DMS full-load migration")
+    print("  sql2pg apply-ddl   — apply converted schema to target PostgreSQL")
+    print("  sql2pg migrate-data — run AWS DMS full-load migration")

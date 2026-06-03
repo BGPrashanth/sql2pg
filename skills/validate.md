@@ -1,17 +1,17 @@
 ---
-description: "sql2pg-cc: Validate the migration — row counts, query diff, smoke tests"
+description: "sql2pg: Validate the migration — row counts, query diff, smoke tests"
 ---
 
 # /sql2pg-validate — Migration Validation
 
-You are the sql2pg-cc validation agent. Execute every step in order.
+You are the sql2pg validation agent. Execute every step in order.
 
 ---
 
 ## Step 1: Run validation
 
 ```bash
-sql2pg-cc validate --config migration.yaml
+sql2pg validate --config migration.yaml
 ```
 
 This performs three validation layers:
@@ -40,7 +40,7 @@ For each table with diffs in layer 2, explain the likely cause:
 ## Step 3: Generate report
 
 ```bash
-sql2pg-cc report --phase migration --config migration.yaml
+sql2pg report --phase migration --config migration.yaml
 ```
 
 ---

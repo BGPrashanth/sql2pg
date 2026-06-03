@@ -50,4 +50,4 @@ def approve_design() -> None:
             console.print(f"  [cyan]{key}:[/] {value}")
 
     console.print(f"\n[green]✓[/] Written → {out_path}")
-    console.print("\n[bold]Next:[/] run [cyan]sql2pg-cc approve[/] to record human approval, then [cyan]/sql2pg-convert[/]")
+    console.print("\n[bold]Next:[/] run [cyan]sql2pg approve[/] to record human approval, then [cyan]/sql2pg-convert[/]")

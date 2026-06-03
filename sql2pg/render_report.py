@@ -50,7 +50,7 @@ _ASSESS_TEMPLATE = """\
 </head>
 <body>
 <h1>Migration Assessment Plan</h1>
-<p class="meta">Database: <strong>{{ database }}</strong> &nbsp;|&nbsp; Generated: {{ generated_at }} &nbsp;|&nbsp; Tool: sql2pg-cc</p>
+<p class="meta">Database: <strong>{{ database }}</strong> &nbsp;|&nbsp; Generated: {{ generated_at }} &nbsp;|&nbsp; Tool: sql2pg</p>
 
 <h2>Summary</h2>
 <div class="summary-grid">
@@ -146,7 +146,7 @@ _MIGRATION_TEMPLATE = """\
 </head>
 <body>
 <h1>Migration Report</h1>
-<p class="meta">Database: <strong>{{ database }}</strong> &nbsp;|&nbsp; Generated: {{ generated_at }} &nbsp;|&nbsp; Tool: sql2pg-cc</p>
+<p class="meta">Database: <strong>{{ database }}</strong> &nbsp;|&nbsp; Generated: {{ generated_at }} &nbsp;|&nbsp; Tool: sql2pg</p>
 
 <div class="status-box {{ 'status-pass' if overall == 'PASS' else 'status-fail' }}">
   Overall: {{ overall }}

@@ -1,17 +1,17 @@
 ---
-description: "sql2pg-cc: Run conversion quality eval on fixture .tsql files and plugin .sql fixtures"
+description: "sql2pg: Run conversion quality eval on fixture .tsql files and plugin .sql fixtures"
 ---
 
 # /sql2pg-eval — Conversion Quality Eval
 
-You are the sql2pg-cc eval agent. Execute every step in order.
+You are the sql2pg eval agent. Execute every step in order.
 
 ---
 
 ## Step 1: Run plugin eval (fast CI)
 
 ```bash
-sql2pg-cc eval --plugin
+sql2pg eval --plugin
 ```
 
 This runs all fixtures in `evals/plugin/fixtures/*.sql` against their expected outputs.
@@ -47,7 +47,7 @@ For each fixture file `<name>.tsql`:
 Write results to `.sql2pg/reports/eval_report.md`:
 
 ```markdown
-# sql2pg-cc Eval Report
+# sql2pg Eval Report
 Generated: <timestamp>
 
 ## Plugin Eval

@@ -1,10 +1,10 @@
 """
 run_dms — AWS DMS full-load data migration with pgloader fallback.
 
-Called via: sql2pg-cc migrate-data --config migration.yaml
+Called via: sql2pg migrate-data --config migration.yaml
 
 - Get-or-create idempotent pattern for replication instance, endpoints, tasks
-- Tags all resources with sql2pg-cc:database and sql2pg-cc:run_id
+- Tags all resources with sql2pg:database and sql2pg:run_id
 - Polls every 30s until completion
 - Falls back to pgloader if DMS is not configured
 - Writes .sql2pg/state/data_migration_result.json
@@ -33,16 +33,16 @@ def _load_config(config_path: str) -> dict[str, Any]:
 
 def _make_tags(database: str, run_id: str) -> list[dict[str, str]]:
     return [
-        {"Key": "sql2pg-cc:database", "Value": database},
-        {"Key": "sql2pg-cc:run_id", "Value": run_id},
-        {"Key": "ManagedBy", "Value": "sql2pg-cc"},
+        {"Key": "sql2pg:database", "Value": database},
+        {"Key": "sql2pg:run_id", "Value": run_id},
+        {"Key": "ManagedBy", "Value": "sql2pg"},
     ]
 
 
 def _get_or_create_replication_instance(dms, config: dict[str, Any], run_id: str) -> str:
     """Return ARN of replication instance, creating if necessary."""
     aws_cfg = config.get("aws", {})
-    instance_id = aws_cfg.get("dms_replication_instance_id", "sql2pg-cc-replication")
+    instance_id = aws_cfg.get("dms_replication_instance_id", "sql2pg-replication")
     instance_class = aws_cfg.get("dms_replication_instance_class", "dms.r5.large")
     database = config.get("source", {}).get("database_name", "unknown")
 
@@ -113,7 +113,7 @@ def _get_or_create_endpoint(
 def _run_dms(config: dict[str, Any]) -> dict[str, Any]:
     """Execute DMS full-load migration."""
     import boto3
-    from sql2pg_cc.secrets import get_secret
+    from sql2pg.secrets import get_secret
 
     aws_cfg = config.get("aws", {})
     region = aws_cfg.get("region", "us-east-1")
@@ -129,7 +129,7 @@ def _run_dms(config: dict[str, Any]) -> dict[str, Any]:
 
     # Source endpoint (SQL Server)
     src_secret = get_secret(source_cfg["secret_arn"], region=region)
-    src_endpoint_id = f"sql2pg-cc-src-{database[:20].lower()}"
+    src_endpoint_id = f"sql2pg-src-{database[:20].lower()}"
     src_arn = _get_or_create_endpoint(
         dms,
         endpoint_id=src_endpoint_id,
@@ -148,7 +148,7 @@ def _run_dms(config: dict[str, Any]) -> dict[str, Any]:
 
     # Target endpoint (PostgreSQL)
     tgt_secret = get_secret(target_cfg["secret_arn"], region=region)
-    tgt_endpoint_id = f"sql2pg-cc-tgt-{database[:20].lower()}"
+    tgt_endpoint_id = f"sql2pg-tgt-{database[:20].lower()}"
     tgt_arn = _get_or_create_endpoint(
         dms,
         endpoint_id=tgt_endpoint_id,
@@ -166,7 +166,7 @@ def _run_dms(config: dict[str, Any]) -> dict[str, Any]:
     )
 
     # Replication task
-    task_id = f"sql2pg-cc-{database[:20].lower()}-{run_id}"
+    task_id = f"sql2pg-{database[:20].lower()}-{run_id}"
     console.print(f"\nCreating DMS task [cyan]{task_id}[/]…")
     task_settings = json.dumps({
         "TargetMetadata": {"TargetSchema": "public", "SupportLobs": True, "FullLobMode": False, "LobChunkSize": 64},
@@ -282,7 +282,7 @@ def run_dms(config_path: str = "migration.yaml") -> None:
     # Check approval
     approval_file = Path(".sql2pg/state/approval.json")
     if not approval_file.exists():
-        console.print("[red]Approval not found![/] Run [cyan]sql2pg-cc approve[/] first.")
+        console.print("[red]Approval not found![/] Run [cyan]sql2pg approve[/] first.")
         return
 
     console.print("[bold]Data Migration — AWS DMS Full Load[/]\n")
@@ -310,4 +310,4 @@ def run_dms(config_path: str = "migration.yaml") -> None:
     status_color = "green" if result.get("status") not in ("failed", "load failed") else "red"
     console.print(f"\n[{status_color}]{result.get('status', 'unknown').upper()}[/]")
     console.print(f"[green]✓[/] Result written → {out}")
-    console.print("\n[bold]Next:[/] run [cyan]sql2pg-cc validate[/]")
+    console.print("\n[bold]Next:[/] run [cyan]sql2pg validate[/]")

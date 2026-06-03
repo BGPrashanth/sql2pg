@@ -1,7 +1,7 @@
 """
 parse_repo — Parse a SQL Server git repository and apply mechanical rewrites.
 
-Called via: sql2pg-cc parse --config migration.yaml
+Called via: sql2pg parse --config migration.yaml
 
 Reads:
   migration.yaml  (source.git_repo_path, source.sql_patterns)

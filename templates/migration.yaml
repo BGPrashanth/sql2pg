@@ -1,5 +1,5 @@
-# sql2pg-cc migration configuration
-# Run "sql2pg-cc init" to copy this into your DB project repo.
+# sql2pg migration configuration
+# Run "sql2pg init" to copy this into your DB project repo.
 # Claude Code (VS Code) acts as the reasoning agent — no ANTHROPIC_API_KEY required.
 
 source:
@@ -34,7 +34,7 @@ options:
 aws:
   region: us-east-1
   dms_replication_instance_class: dms.r5.large
-  dms_replication_instance_id: sql2pg-cc-replication
+  dms_replication_instance_id: sql2pg-replication
 
 audit:
   enabled: true

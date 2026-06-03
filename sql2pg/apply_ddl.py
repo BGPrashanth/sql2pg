@@ -1,7 +1,7 @@
 """
 apply_ddl — Apply converted PostgreSQL DDL files to target RDS PostgreSQL.
 
-Called via: sql2pg-cc apply-ddl [--dry-run] --config migration.yaml
+Called via: sql2pg apply-ddl [--dry-run] --config migration.yaml
 
 Applies files in topological order:
   table → index → constraint → view → function → procedure → trigger → sequence
@@ -44,7 +44,7 @@ def apply_ddl(config_path: str = "migration.yaml", dry_run: bool = False) -> Non
     """Apply all DDL files from .sql2pg/converted_objects/ to target PostgreSQL."""
     config = _load_config(config_path)
 
-    from sql2pg_cc.secrets import get_pg_connection
+    from sql2pg.secrets import get_pg_connection
     conn = get_pg_connection(config)
     conn.autocommit = False
 

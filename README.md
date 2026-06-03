@@ -1,39 +1,38 @@
-# sql2pg-cc — SQL Server → PostgreSQL Migration Accelerator
+# sql2pg — SQL Server → PostgreSQL Migration Accelerator
 
 **Claude Code native. No Anthropic API key. No per-token cost.**
 
-sql2pg-cc uses the **Claude Code VS Code extension** as its reasoning engine. Claude Code reads your SQL files directly inside VS Code, reasons about each object, and writes the converted PostgreSQL DDL — all using your existing Claude subscription.
+sql2pg uses the **Claude Code VS Code extension** as its reasoning engine. Claude Code reads your SQL files directly inside VS Code, reasons about each object, and writes the converted PostgreSQL DDL — all using your existing Claude subscription.
 
 ---
 
 ## Contents
 
 1. [How it works](#1-how-it-works)
-2. [Comparison with sql2pg](#2-comparison-with-sql2pg)
-3. [Prerequisites](#3-prerequisites)
-4. [Step 1 — Install sql2pg-cc](#4-step-1--install-sql2pg-cc)
-5. [Step 2 — Install the Claude Code skills](#5-step-2--install-the-claude-code-skills)
-6. [Step 3 — Set up your DB project](#6-step-3--set-up-your-db-project)
-7. [Step 4 — Edit migration.yaml](#7-step-4--edit-migrationyaml)
-8. [Step 5 — Open VS Code](#8-step-5--open-vs-code)
-9. [Phase 1 — Assessment (/sql2pg-assess)](#9-phase-1--assessment-sql2pg-assess)
-10. [Human gate 1 — Review design decisions](#10-human-gate-1--review-design-decisions)
-11. [Human gate 2 — Approve migration](#11-human-gate-2--approve-migration)
-12. [Phase 2 — Schema Conversion (/sql2pg-convert)](#12-phase-2--schema-conversion-sql2pg-convert)
-13. [Phase 3 — Apply DDL to PostgreSQL](#13-phase-3--apply-ddl-to-postgresql)
-14. [Phase 4 — Data Migration (/sql2pg-migrate-data)](#14-phase-4--data-migration-sql2pg-migrate-data)
-15. [Phase 5 — Validation (/sql2pg-validate)](#15-phase-5--validation-sql2pg-validate)
-16. [Human gate 3 — App regression sign-off](#16-human-gate-3--app-regression-sign-off)
-17. [Phase 6 — Reports (/sql2pg-report)](#17-phase-6--reports-sql2pg-report)
-18. [Eval — Testing conversion quality](#18-eval--testing-conversion-quality)
-19. [Resume after interruption](#19-resume-after-interruption)
-20. [Data type reference](#20-data-type-reference)
-21. [Stored procedure routing reference](#21-stored-procedure-routing-reference)
-22. [T-SQL → PL/pgSQL quick reference](#22-t-sql--plpgsql-quick-reference)
-23. [Project layout (what init creates)](#23-project-layout-what-init-creates)
-24. [Package layout (the sql2pg-cc tool itself)](#24-package-layout-the-sql2pg-cc-tool-itself)
-25. [Troubleshooting](#25-troubleshooting)
-26. [FAQ](#26-faq)
+2. [Prerequisites](#2-prerequisites)
+3. [Step 1 — Install sql2pg](#3-step-1--install-sql2pg)
+4. [Step 2 — Install the Claude Code skills](#4-step-2--install-the-claude-code-skills)
+5. [Step 3 — Set up your DB project](#5-step-3--set-up-your-db-project)
+6. [Step 4 — Edit migration.yaml](#6-step-4--edit-migrationyaml)
+7. [Step 5 — Open VS Code](#7-step-5--open-vs-code)
+8. [Phase 1 — Assessment (/sql2pg-assess)](#8-phase-1--assessment-sql2pg-assess)
+9. [Human gate 1 — Review design decisions](#9-human-gate-1--review-design-decisions)
+10. [Human gate 2 — Approve migration](#10-human-gate-2--approve-migration)
+11. [Phase 2 — Schema Conversion (/sql2pg-convert)](#11-phase-2--schema-conversion-sql2pg-convert)
+12. [Phase 3 — Apply DDL to PostgreSQL](#12-phase-3--apply-ddl-to-postgresql)
+13. [Phase 4 — Data Migration (/sql2pg-migrate-data)](#13-phase-4--data-migration-sql2pg-migrate-data)
+14. [Phase 5 — Validation (/sql2pg-validate)](#14-phase-5--validation-sql2pg-validate)
+15. [Human gate 3 — App regression sign-off](#15-human-gate-3--app-regression-sign-off)
+16. [Phase 6 — Reports (/sql2pg-report)](#16-phase-6--reports-sql2pg-report)
+17. [Eval — Testing conversion quality](#17-eval--testing-conversion-quality)
+18. [Resume after interruption](#18-resume-after-interruption)
+19. [Data type reference](#19-data-type-reference)
+20. [Stored procedure routing reference](#20-stored-procedure-routing-reference)
+21. [T-SQL → PL/pgSQL quick reference](#21-t-sql--plpgsql-quick-reference)
+22. [Project layout (what init creates)](#22-project-layout-what-init-creates)
+23. [Package layout (the sql2pg tool itself)](#23-package-layout-the-sql2pg-tool-itself)
+24. [Troubleshooting](#24-troubleshooting)
+25. [FAQ](#25-faq)
 
 ---
 
@@ -43,8 +42,8 @@ sql2pg-cc uses the **Claude Code VS Code extension** as its reasoning engine. Cl
 Your DB repo (SQL Server .sql / .dacpac / EF migrations)
     │
     ▼
-sql2pg-cc init          ← scaffolds migration.yaml, CLAUDE.md, .sql2pg/ into your repo
-sql2pg-cc parse         ← parses all SQL objects, applies 7 deterministic rewrites,
+sql2pg init          ← scaffolds migration.yaml, CLAUDE.md, .sql2pg/ into your repo
+sql2pg parse         ← parses all SQL objects, applies 7 deterministic rewrites,
                            writes one .json file per object to .sql2pg/state/objects/
     │
     ▼
@@ -60,28 +59,11 @@ VS Code Claude Code     ← reads the per-object JSON files in batches of 25
 
 **Claude Code is the reasoning engine.** Skills (`.md` files) contain all the conversion knowledge — type mappings, T-SQL→PL/pgSQL transform tables, SP routing rules, scoring rubric. Claude Code reads SQL objects in batches of 25 (never all at once), writes results after each batch, and picks up where it left off if interrupted.
 
-The Python package (`sql2pg-cc`) handles only mechanical I/O: parsing files, applying deterministic rewrites, running AWS DMS, applying DDL to PostgreSQL, rendering reports.
+The Python package (`sql2pg`) handles only mechanical I/O: parsing files, applying deterministic rewrites, running AWS DMS, applying DDL to PostgreSQL, rendering reports.
 
 ---
 
-## 2. Comparison with sql2pg
-
-| Feature | sql2pg | sql2pg-cc |
-|---|---|---|
-| Reasoning engine | Anthropic API (Python SDK) | Claude Code (VS Code) |
-| API key required | Yes (`ANTHROPIC_API_KEY`) | No |
-| Per-token cost | Yes | No (uses your subscription) |
-| VS Code integration | CLI only | Native slash commands |
-| Assessment skill | `/sql2pg-assess` (thin wrapper) | `/sql2pg-assess` (full inline reasoning) |
-| Schema conversion | `/sql2pg-convert` (thin wrapper) | `/sql2pg-convert` (full inline conversion) |
-| Plugin rewrites | Separate plugin system | Inline in `parse_repo.py` |
-| Resume support | `.completed_objects` | `.completed_objects` (same) |
-| Self-learning | `learner.py` → `rules/` | Claude Code appends to `rules/` directly |
-| Context management | `context_manager.py` | Per-object `.json` files, batches of 25 |
-
----
-
-## 3. Prerequisites
+## 2. Prerequisites
 
 | Requirement | Needed for |
 |---|---|
@@ -98,9 +80,9 @@ The Python package (`sql2pg-cc`) handles only mechanical I/O: parsing files, app
 
 ---
 
-## 4. Step 1 — Install sql2pg-cc
+## 3. Step 1 — Install sql2pg
 
-Clone or copy the package, then install it globally so the `sql2pg-cc` CLI is available everywhere:
+Clone or copy the package, then install it globally so the `sql2pg` CLI is available everywhere:
 
 ```bash
 # From the directory containing pyproject.toml
@@ -110,21 +92,21 @@ pip install -e .
 Verify:
 
 ```bash
-sql2pg-cc --version
+sql2pg --version
 ```
 
-You should see `sql2pg-cc, version 0.1.0`.
+You should see `sql2pg, version 0.1.0`.
 
-> **Note:** Run this once on your machine, not inside each DB project. After install, `sql2pg-cc` is available in any terminal.
+> **Note:** Run this once on your machine, not inside each DB project. After install, `sql2pg` is available in any terminal.
 
 ---
 
-## 5. Step 2 — Install the Claude Code skills
+## 4. Step 2 — Install the Claude Code skills
 
 The skills are `.md` files that VS Code Claude Code reads as slash commands. Install them once:
 
 ```bash
-sql2pg-cc install-skills
+sql2pg install-skills
 ```
 
 This copies the skills to `~/.claude/skills/sql2pg/`:
@@ -141,17 +123,17 @@ Installed 6 skills:
 
 **Restart VS Code** after installing skills so Claude Code picks them up.
 
-> If you update sql2pg-cc later, run `sql2pg-cc install-skills` again and restart VS Code.
+> If you update sql2pg later, run `sql2pg install-skills` again and restart VS Code.
 
 ---
 
-## 6. Step 3 — Set up your DB project
+## 5. Step 3 — Set up your DB project
 
 Navigate to the root of your SQL Server repository (the repo that contains your `.sql`, `.dacpac`, or EF migration files):
 
 ```bash
 cd /path/to/your-database-project
-sql2pg-cc init
+sql2pg init
 ```
 
 Output:
@@ -193,14 +175,14 @@ Your existing `.sql` files are **never modified** — all output goes into `.sql
 
 ---
 
-## 7. Step 4 — Edit migration.yaml
+## 6. Step 4 — Edit migration.yaml
 
 Open `migration.yaml` and fill in your details:
 
 ```yaml
 source:
   # Path to the root of the SQL Server repo
-  # Use "." if you ran sql2pg-cc init from the repo root
+  # Use "." if you ran sql2pg init from the repo root
   git_repo_path: .
 
   # Glob patterns to find your SQL files
@@ -236,7 +218,7 @@ aws:
 
 ---
 
-## 8. Step 5 — Open VS Code
+## 7. Step 5 — Open VS Code
 
 Open your DB project folder in VS Code:
 
@@ -250,14 +232,14 @@ Because `init` placed a `CLAUDE.md` at your project root, VS Code Claude Code re
 
 ---
 
-## 9. Phase 1 — Assessment (`/sql2pg-assess`)
+## 8. Phase 1 — Assessment (`/sql2pg-assess`)
 
 ### 9.1 Run the parser first
 
 In the VS Code terminal:
 
 ```bash
-sql2pg-cc parse --config migration.yaml
+sql2pg parse --config migration.yaml
 ```
 
 This walks your repo, extracts every SQL object (tables, views, procedures, functions, triggers, indexes), applies 7 deterministic rewrites (removes NOLOCK, converts IDENTITY, maps ISNULL→COALESCE, etc.) and writes one JSON file per object to `.sql2pg/state/objects/`.
@@ -344,7 +326,7 @@ Type your answer in the chat. Claude will ask all questions then write the desig
 
 ---
 
-## 10. Human gate 1 — Review design decisions
+## 9. Human gate 1 — Review design decisions
 
 After `/sql2pg-assess` completes, review the generated design draft:
 
@@ -356,8 +338,8 @@ code .sql2pg/state/design_decisions_draft.yaml
 Example draft:
 
 ```yaml
-# Generated by sql2pg-cc assess on 2026-06-02
-# Edit this file if needed, then run: sql2pg-cc approve-design
+# Generated by sql2pg assess on 2026-06-02
+# Edit this file if needed, then run: sql2pg approve-design
 
 architecture:
   split_strategy: single_database
@@ -386,26 +368,26 @@ extensions_required:
 Make any edits you want, then promote the draft:
 
 ```bash
-sql2pg-cc approve-design
+sql2pg approve-design
 ```
 
 This validates the YAML schema and writes `.sql2pg/state/design_decisions.json`.
 
 ---
 
-## 11. Human gate 2 — Approve migration
+## 10. Human gate 2 — Approve migration
 
 Before any live database phases run, record your approval:
 
 ```bash
-sql2pg-cc approve --signed-by "Your Name"
+sql2pg approve --signed-by "Your Name"
 ```
 
 This writes `.sql2pg/state/approval.json`. Without this file, `apply-ddl`, `migrate-data`, and `validate` will refuse to run.
 
 ---
 
-## 12. Phase 2 — Schema Conversion (`/sql2pg-convert`)
+## 11. Phase 2 — Schema Conversion (`/sql2pg-convert`)
 
 In the Claude Code chat panel:
 
@@ -436,7 +418,7 @@ Claude Code will:
 
 ```sql
 -- ============================================================
--- Converted by sql2pg-cc (Claude Code) on 2026-06-02
+-- Converted by sql2pg (Claude Code) on 2026-06-02
 -- Source:     StoredProcedures/usp_GetOrders.sql
 -- Object:     procedure  usp_GetOrders  (dbo)
 -- Confidence: 0.82 → AUTO_CONVERT
@@ -480,16 +462,16 @@ code .sql2pg/converted_objects/procedure/usp_get_orders.sql
 
 ---
 
-## 13. Phase 3 — Apply DDL to PostgreSQL
+## 12. Phase 3 — Apply DDL to PostgreSQL
 
 Once you've reviewed the converted DDL, apply it to your target PostgreSQL:
 
 ```bash
 # Dry run first — applies DDL then rolls back
-sql2pg-cc apply-ddl --dry-run --config migration.yaml
+sql2pg apply-ddl --dry-run --config migration.yaml
 
 # Apply for real
-sql2pg-cc apply-ddl --config migration.yaml
+sql2pg apply-ddl --config migration.yaml
 ```
 
 Objects are applied in topological order (tables before views before procedures before triggers). Any DDL error is logged with the full error message and the apply halts — fix the DDL and re-run.
@@ -498,7 +480,7 @@ Objects are applied in topological order (tables before views before procedures 
 
 ---
 
-## 14. Phase 4 — Data Migration (`/sql2pg-migrate-data`)
+## 13. Phase 4 — Data Migration (`/sql2pg-migrate-data`)
 
 In the Claude Code chat panel:
 
@@ -509,7 +491,7 @@ In the Claude Code chat panel:
 Claude Code runs the data migration helper and monitors progress:
 
 ```bash
-sql2pg-cc migrate-data --config migration.yaml
+sql2pg migrate-data --config migration.yaml
 ```
 
 Under the hood:
@@ -523,7 +505,7 @@ Claude Code reads the migration result JSON and reports progress in the chat.
 
 ---
 
-## 15. Phase 5 — Validation (`/sql2pg-validate`)
+## 14. Phase 5 — Validation (`/sql2pg-validate`)
 
 ```
 /sql2pg-validate
@@ -532,7 +514,7 @@ Claude Code reads the migration result JSON and reports progress in the chat.
 Claude Code runs:
 
 ```bash
-sql2pg-cc validate --config migration.yaml
+sql2pg validate --config migration.yaml
 ```
 
 Three validation layers:
@@ -545,12 +527,12 @@ Claude Code reads `.sql2pg/state/validation_result.json`, explains any issues fo
 
 ---
 
-## 16. Human gate 3 — App regression sign-off
+## 15. Human gate 3 — App regression sign-off
 
 After your application regression test suite passes against the migrated PostgreSQL database, record the sign-off:
 
 ```bash
-sql2pg-cc sign-off --results-file path/to/junit.xml --signed-by "Your Name"
+sql2pg sign-off --results-file path/to/junit.xml --signed-by "Your Name"
 ```
 
 This parses the JUnit XML, calculates pass/fail counts, and writes `.sql2pg/state/sign_off.json`:
@@ -562,7 +544,7 @@ PASS — 1,247/1,247 tests passed
 
 ---
 
-## 17. Phase 6 — Reports (`/sql2pg-report`)
+## 16. Phase 6 — Reports (`/sql2pg-report`)
 
 ```
 /sql2pg-report
@@ -572,10 +554,10 @@ Or generate directly from the terminal:
 
 ```bash
 # Assessment report
-sql2pg-cc report --phase assess --config migration.yaml
+sql2pg report --phase assess --config migration.yaml
 
 # Migration summary report
-sql2pg-cc report --phase migration --config migration.yaml
+sql2pg report --phase migration --config migration.yaml
 ```
 
 Reports are written to `.sql2pg/reports/`:
@@ -585,14 +567,14 @@ Reports are written to `.sql2pg/reports/`:
 
 ---
 
-## 18. Eval — Testing conversion quality
+## 17. Eval — Testing conversion quality
 
 ### Plugin eval (fast, CI-friendly — no Claude required)
 
 Tests that the 7 deterministic plugin rewrites work correctly:
 
 ```bash
-sql2pg-cc eval --plugin
+sql2pg eval --plugin
 ```
 
 Runs each fixture in `evals/plugin/fixtures/` through the plugin rewrites and compares the output to `evals/plugin/expected/`. Prints PASS/FAIL per fixture with a unified diff on failure. Exit code 0 = all pass.
@@ -602,7 +584,7 @@ Add this to your CI pipeline:
 ```yaml
 # GitHub Actions example
 - name: Plugin eval
-  run: sql2pg-cc eval --plugin
+  run: sql2pg eval --plugin
 ```
 
 ### Conversion eval (inside VS Code — tests Claude's reasoning)
@@ -627,7 +609,7 @@ Fixtures included:
 
 ---
 
-## 19. Resume after interruption
+## 18. Resume after interruption
 
 All skills are safe to interrupt and resume. Completed object keys (`type:name`) are written to `.sql2pg/state/.completed_objects` immediately after each object is processed.
 
@@ -646,7 +628,7 @@ wc -l .sql2pg/state/.completed_objects
 
 ---
 
-## 20. Data type reference
+## 19. Data type reference
 
 | SQL Server | PostgreSQL | Notes |
 |---|---|---|
@@ -690,7 +672,7 @@ wc -l .sql2pg/state/.completed_objects
 
 ---
 
-## 21. Stored procedure routing reference
+## 20. Stored procedure routing reference
 
 SP type routing is **deterministic** — checked in this order, first match wins:
 
@@ -728,7 +710,7 @@ $$;
 
 ---
 
-## 22. T-SQL → PL/pgSQL quick reference
+## 21. T-SQL → PL/pgSQL quick reference
 
 | T-SQL | PL/pgSQL | Notes |
 |---|---|---|
@@ -766,9 +748,9 @@ $$;
 
 ---
 
-## 23. Project layout (what init creates)
+## 22. Project layout (what init creates)
 
-After `sql2pg-cc init` and running the assessment + conversion, your DB project looks like:
+After `sql2pg init` and running the assessment + conversion, your DB project looks like:
 
 ```
 YourDBProject/              ← your SQL Server repo (open in VS Code)
@@ -798,7 +780,7 @@ YourDBProject/              ← your SQL Server repo (open in VS Code)
     │   ├── assessment_result.json      ← scores + classifications
     │   ├── design_decisions_draft.yaml ← from Q&A (edit before approving)
     │   ├── design_decisions.json       ← promoted by approve-design
-    │   ├── approval.json               ← written by sql2pg-cc approve
+    │   ├── approval.json               ← written by sql2pg approve
     │   ├── .completed_objects          ← resume checkpoint (one key per line)
     │   ├── data_migration_result.json
     │   └── validation_result.json
@@ -825,12 +807,12 @@ YourDBProject/              ← your SQL Server repo (open in VS Code)
 
 ---
 
-## 24. Package layout (the sql2pg-cc tool itself)
+## 23. Package layout (the sql2pg tool itself)
 
 ```
-sql2pg-cc/                      ← the package source (C:\BG\sql2pg-cc)
+sql2pg/                      ← the package source (C:\BG\sql2pg)
 │
-├── sql2pg_cc/                  ← Python package
+├── sql2pg/                  ← Python package
 │   ├── cli.py                  ← Click CLI — all commands
 │   ├── parse_repo.py           ← SQL/DACPAC/EF parser + 7 plugin rewrites
 │   ├── apply_ddl.py            ← Apply converted DDL to target PostgreSQL
@@ -850,7 +832,7 @@ sql2pg-cc/                      ← the package source (C:\BG\sql2pg-cc)
 │   ├── report.md               → /sql2pg-report
 │   └── eval.md                 → /sql2pg-eval
 │
-├── templates/                  ← Copied into DB projects by sql2pg-cc init
+├── templates/                  ← Copied into DB projects by sql2pg init
 │   ├── migration.yaml          ← Config template
 │   └── CLAUDE.md               ← 650-line Claude Code agent instructions
 │
@@ -878,17 +860,17 @@ sql2pg-cc/                      ← the package source (C:\BG\sql2pg-cc)
 
 | Command | DB required? | What it does |
 |---|---|---|
-| `sql2pg-cc init` | No | Scaffold migration.yaml, CLAUDE.md, .sql2pg/, rules/ into current project |
-| `sql2pg-cc install-skills` | No | Copy skills/ → ~/.claude/skills/sql2pg/ |
-| `sql2pg-cc parse` | No | Parse repo + apply plugins → .sql2pg/state/objects* |
-| `sql2pg-cc approve-design` | No | Validate + promote design_decisions_draft.yaml |
-| `sql2pg-cc approve` | No | Write .sql2pg/state/approval.json |
-| `sql2pg-cc apply-ddl [--dry-run]` | Target only | Apply .sql2pg/converted_objects/ DDL to PostgreSQL |
-| `sql2pg-cc migrate-data` | Source + Target | AWS DMS full-load with pgloader fallback |
-| `sql2pg-cc validate` | Source + Target | Row counts + query diff + smoke tests |
-| `sql2pg-cc report [--phase assess\|migration]` | No | Generate HTML/PDF reports |
-| `sql2pg-cc sign-off --results-file junit.xml` | No | Record app regression sign-off |
-| `sql2pg-cc eval --plugin` | No | Plugin eval (CI-friendly, no Claude) |
+| `sql2pg init` | No | Scaffold migration.yaml, CLAUDE.md, .sql2pg/, rules/ into current project |
+| `sql2pg install-skills` | No | Copy skills/ → ~/.claude/skills/sql2pg/ |
+| `sql2pg parse` | No | Parse repo + apply plugins → .sql2pg/state/objects* |
+| `sql2pg approve-design` | No | Validate + promote design_decisions_draft.yaml |
+| `sql2pg approve` | No | Write .sql2pg/state/approval.json |
+| `sql2pg apply-ddl [--dry-run]` | Target only | Apply .sql2pg/converted_objects/ DDL to PostgreSQL |
+| `sql2pg migrate-data` | Source + Target | AWS DMS full-load with pgloader fallback |
+| `sql2pg validate` | Source + Target | Row counts + query diff + smoke tests |
+| `sql2pg report [--phase assess\|migration]` | No | Generate HTML/PDF reports |
+| `sql2pg sign-off --results-file junit.xml` | No | Record app regression sign-off |
+| `sql2pg eval --plugin` | No | Plugin eval (CI-friendly, no Claude) |
 
 ### All Claude Code slash commands
 
@@ -903,12 +885,12 @@ sql2pg-cc/                      ← the package source (C:\BG\sql2pg-cc)
 
 ---
 
-## 25. Troubleshooting
+## 24. Troubleshooting
 
-**`sql2pg-cc: command not found`**
+**`sql2pg: command not found`**
 
 ```bash
-pip install -e /path/to/sql2pg-cc
+pip install -e /path/to/sql2pg
 ```
 
 Make sure the pip scripts directory is in your PATH. On Windows: `%APPDATA%\Python\Scripts`. On macOS/Linux: `~/.local/bin`.
@@ -917,7 +899,7 @@ Make sure the pip scripts directory is in your PATH. On Windows: `%APPDATA%\Pyth
 
 **Skill not found in VS Code (`/sql2pg-assess` does nothing)**
 
-1. Run `sql2pg-cc install-skills`
+1. Run `sql2pg install-skills`
 2. Restart VS Code completely (not just reload window)
 3. Check that `~/.claude/skills/sql2pg/assess.md` exists
 
@@ -944,7 +926,7 @@ sql_patterns:
 
 Run:
 ```bash
-sql2pg-cc approve --signed-by "Your Name"
+sql2pg approve --signed-by "Your Name"
 ```
 
 ---
@@ -958,7 +940,7 @@ Skills are installed to `~/.claude/skills/sql2pg/`. Each skill filename maps to 
 | `~/.claude/skills/sql2pg/assess.md` | `/sql2pg-assess` |
 | `~/.claude/skills/sql2pg/convert.md` | `/sql2pg-convert` |
 
-Run `sql2pg-cc install-skills` to check what was installed.
+Run `sql2pg install-skills` to check what was installed.
 
 ---
 
@@ -972,12 +954,12 @@ Re-run `/sql2pg-assess` in VS Code. The skill reads `.sql2pg/state/.completed_ob
 
 1. Open the failing file: `.sql2pg/converted_objects/<type>/<name>.sql`
 2. Fix the syntax manually
-3. Re-run `sql2pg-cc apply-ddl`
+3. Re-run `sql2pg apply-ddl`
 
 Or run the dry-run first to see all errors before applying:
 
 ```bash
-sql2pg-cc apply-ddl --dry-run --config migration.yaml
+sql2pg apply-ddl --dry-run --config migration.yaml
 ```
 
 ---
@@ -1009,11 +991,11 @@ sudo apt install python3-weasyprint
 
 ---
 
-## 26. FAQ
+## 25. FAQ
 
 **Q: Does this require an Anthropic API key?**
 
-No. sql2pg-cc uses Claude Code running on your Claude subscription (VS Code extension or Claude Code CLI). There is no `ANTHROPIC_API_KEY` anywhere in the codebase and no calls to the Anthropic API.
+No. sql2pg uses Claude Code running on your Claude subscription (VS Code extension or Claude Code CLI). There is no `ANTHROPIC_API_KEY` anywhere in the codebase and no calls to the Anthropic API.
 
 ---
 
@@ -1025,7 +1007,7 @@ Whatever model Claude Code uses in your subscription. As of 2026, Claude Code de
 
 **Q: How is conversion quality compared to calling the API directly?**
 
-The same Claude model is used either way. Quality is equivalent. The difference is that sql2pg-cc skills include a comprehensive inline reference (type mappings, transform examples, SP routing logic, scoring rubric) that guides Claude's reasoning — this often produces better results than a blank API call.
+The same Claude model is used either way. Quality is equivalent. The difference is that sql2pg skills include a comprehensive inline reference (type mappings, transform examples, SP routing logic, scoring rubric) that guides Claude's reasoning — this often produces better results than a blank API call.
 
 ---
 

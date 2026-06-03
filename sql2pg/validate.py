@@ -95,7 +95,7 @@ def validate(config_path: str = "migration.yaml") -> None:
     """Main validation entry point."""
     config = _load_config(config_path)
 
-    from sql2pg_cc.secrets import get_pg_connection, get_mssql_connection
+    from sql2pg.secrets import get_pg_connection, get_mssql_connection
 
     source_cfg = config.get("source", {})
     target_cfg = config.get("target", {})
@@ -218,6 +218,6 @@ def validate(config_path: str = "migration.yaml") -> None:
     console.print(f"[green]✓[/] Results → {out}")
 
     if overall == "PASS":
-        console.print("\n[bold]Next:[/] run [cyan]sql2pg-cc report[/] to generate the final report")
+        console.print("\n[bold]Next:[/] run [cyan]sql2pg report[/] to generate the final report")
     else:
         console.print("\n[yellow]Review failures above, fix converted DDL or data issues, then re-validate.[/]")

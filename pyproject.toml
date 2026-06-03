@@ -3,7 +3,7 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.backends.legacy:build"
 
 [project]
-name = "sql2pg-cc"
+name = "sql2pg"
 version = "0.1.0"
 description = "SQL Server → PostgreSQL migration accelerator — Claude Code native (no API key required)"
 readme = "README.md"
@@ -21,11 +21,11 @@ dependencies = [
 ]
 
 [project.scripts]
-sql2pg-cc = "sql2pg_cc.cli:main"
+sql2pg = "sql2pg.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["sql2pg_cc*"]
+include = ["sql2pg*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
