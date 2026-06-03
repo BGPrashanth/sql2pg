@@ -1,0 +1,25 @@
+CREATE PROCEDURE dbo.usp_TransferFunds
+    @FromAccount INT,
+    @ToAccount INT,
+    @Amount DECIMAL(18,2)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    
+    BEGIN TRY
+        BEGIN TRANSACTION;
+        
+        UPDATE dbo.Accounts SET Balance = Balance - @Amount WHERE AccountId = @FromAccount;
+        UPDATE dbo.Accounts SET Balance = Balance + @Amount WHERE AccountId = @ToAccount;
+        
+        IF @@ROWCOUNT = 0
+            RAISERROR('Account not found', 16, 1);
+        
+        COMMIT TRANSACTION;
+    END TRY
+    BEGIN CATCH
+        ROLLBACK TRANSACTION;
+        DECLARE @ErrMsg NVARCHAR(4000) = ERROR_MESSAGE();
+        RAISERROR(@ErrMsg, 16, 1);
+    END CATCH
+END

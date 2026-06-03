@@ -1,0 +1,240 @@
+# T-SQL → PL/pgSQL function and syntax rewrite patterns
+# Format:
+#   - name: human-readable rule name
+#     pattern: regex pattern to match T-SQL (Python re syntax)
+#     replacement: replacement string (supports \1 backreferences)
+#     applies_to: [procedure, function, trigger, view, all]
+#     confidence_boost: 0.0   # add to object confidence when this rule fires
+#     notes: optional explanation
+
+# ─── Date/Time functions ─────────────────────────────────────────────────────
+
+- name: getdate_to_now
+  pattern: '\bGETDATE\(\)'
+  replacement: 'NOW()'
+  applies_to: [all]
+  confidence_boost: 0.05
+
+- name: getutcdate_to_now_utc
+  pattern: '\bGETUTCDATE\(\)'
+  replacement: "(NOW() AT TIME ZONE 'UTC')"
+  applies_to: [all]
+  confidence_boost: 0.05
+
+- name: sysdatetime_to_clock_timestamp
+  pattern: '\bSYSDATETIME\(\)'
+  replacement: 'CLOCK_TIMESTAMP()'
+  applies_to: [all]
+  confidence_boost: 0.05
+
+- name: dateadd_year
+  pattern: '\bDATEADD\s*\(\s*(?:year|yy|yyyy)\s*,\s*([^,]+),\s*([^)]+)\)'
+  replacement: '(\2 + INTERVAL '\''\1 year'\'')'
+  applies_to: [all]
+  confidence_boost: 0.04
+
+- name: dateadd_month
+  pattern: '\bDATEADD\s*\(\s*(?:month|mm|m)\s*,\s*([^,]+),\s*([^)]+)\)'
+  replacement: '(\2 + INTERVAL '\''\1 month'\'')'
+  applies_to: [all]
+  confidence_boost: 0.04
+
+- name: dateadd_day
+  pattern: '\bDATEADD\s*\(\s*(?:day|dd|d)\s*,\s*([^,]+),\s*([^)]+)\)'
+  replacement: '(\2 + INTERVAL '\''\1 day'\'')'
+  applies_to: [all]
+  confidence_boost: 0.04
+
+- name: datediff_day
+  pattern: '\bDATEDIFF\s*\(\s*(?:day|dd|d)\s*,\s*([^,]+),\s*([^)]+)\)'
+  replacement: 'EXTRACT(DAY FROM (\2 - \1))'
+  applies_to: [all]
+  confidence_boost: 0.03
+
+- name: year_function
+  pattern: '\bYEAR\s*\(([^)]+)\)'
+  replacement: 'EXTRACT(YEAR FROM \1)::INTEGER'
+  applies_to: [all]
+  confidence_boost: 0.05
+
+- name: month_function
+  pattern: '\bMONTH\s*\(([^)]+)\)'
+  replacement: 'EXTRACT(MONTH FROM \1)::INTEGER'
+  applies_to: [all]
+  confidence_boost: 0.05
+
+- name: day_function
+  pattern: '\bDAY\s*\(([^)]+)\)'
+  replacement: 'EXTRACT(DAY FROM \1)::INTEGER'
+  applies_to: [all]
+  confidence_boost: 0.05
+
+# ─── String functions ─────────────────────────────────────────────────────────
+
+- name: isnull_to_coalesce
+  pattern: '\bISNULL\s*\(([^,]+),\s*([^)]+)\)'
+  replacement: 'COALESCE(\1, \2)'
+  applies_to: [all]
+  confidence_boost: 0.06
+
+- name: len_to_length
+  pattern: '\bLEN\s*\(([^)]+)\)'
+  replacement: 'LENGTH(\1)'
+  applies_to: [all]
+  confidence_boost: 0.06
+
+- name: charindex_to_strpos
+  pattern: '\bCHARINDEX\s*\(([^,]+),\s*([^)]+)\)'
+  replacement: 'STRPOS(\2, \1)'
+  applies_to: [all]
+  confidence_boost: 0.05
+
+- name: substring_to_substr
+  pattern: '\bSUBSTRING\s*\(([^,]+),\s*([^,]+),\s*([^)]+)\)'
+  replacement: 'SUBSTR(\1, \2, \3)'
+  applies_to: [all]
+  confidence_boost: 0.06
+
+- name: ltrim_rtrim
+  pattern: '\bLTRIM\s*\(\s*RTRIM\s*\(([^)]+)\)\s*\)'
+  replacement: 'TRIM(\1)'
+  applies_to: [all]
+  confidence_boost: 0.05
+
+- name: rtrim_ltrim
+  pattern: '\bRTRIM\s*\(\s*LTRIM\s*\(([^)]+)\)\s*\)'
+  replacement: 'TRIM(\1)'
+  applies_to: [all]
+  confidence_boost: 0.05
+
+- name: str_concat_plus
+  pattern: "(['\"][^'\"]*['\"])\\s*\\+\\s*(['\"][^'\"]*['\"])"
+  replacement: '\1 || \2'
+  applies_to: [all]
+  confidence_boost: 0.04
+
+- name: newid_to_gen_random_uuid
+  pattern: '\bNEWID\(\)'
+  replacement: 'gen_random_uuid()'
+  applies_to: [all]
+  confidence_boost: 0.06
+
+- name: convert_varchar
+  pattern: '\bCONVERT\s*\(\s*VARCHAR\s*(?:\([^)]+\))?\s*,\s*([^)]+)\)'
+  replacement: '\1::TEXT'
+  applies_to: [all]
+  confidence_boost: 0.04
+
+- name: cast_rewrite
+  pattern: '\bCAST\s*\(([^)]+)\s+AS\s+([A-Z][A-Z0-9_]*(?:\([^)]+\))?)\)'
+  replacement: '(\1)::\2'
+  applies_to: [all]
+  confidence_boost: 0.05
+
+# ─── Control flow ─────────────────────────────────────────────────────────────
+
+- name: top_n_to_limit
+  pattern: '\bSELECT\s+TOP\s+(\d+)\b'
+  replacement: 'SELECT'
+  applies_to: [all]
+  notes: "TOP N must be converted to LIMIT N appended at end of query. Plugin handles this."
+  confidence_boost: 0.03
+
+- name: iif_to_case
+  pattern: '\bIIF\s*\(([^,]+),\s*([^,]+),\s*([^)]+)\)'
+  replacement: 'CASE WHEN \1 THEN \2 ELSE \3 END'
+  applies_to: [all]
+  confidence_boost: 0.05
+
+# ─── Null handling ────────────────────────────────────────────────────────────
+
+- name: nullif_rewrite
+  pattern: '\bNULLIF\s*\(([^,]+),\s*([^)]+)\)'
+  replacement: 'NULLIF(\1, \2)'
+  applies_to: [all]
+  confidence_boost: 0.08   # already valid PG syntax
+
+# ─── Transaction / error handling ────────────────────────────────────────────
+
+- name: try_catch_structure
+  pattern: '\bBEGIN\s+TRY\b'
+  replacement: '-- BEGIN TRY (convert to PL/pgSQL EXCEPTION block)'
+  applies_to: [procedure, function, trigger]
+  confidence_boost: -0.15   # requires Claude to restructure
+
+- name: raiserror
+  pattern: '\bRAISERROR\s*\('
+  replacement: '-- RAISERROR ('
+  applies_to: [procedure, function, trigger]
+  confidence_boost: -0.10
+
+- name: throw_statement
+  pattern: '\bTHROW\s*;'
+  replacement: 'RAISE;'
+  applies_to: [procedure, function, trigger]
+  confidence_boost: 0.03
+
+# ─── Stored procedure → function conversions ─────────────────────────────────
+# These are notes for the analyzer — the actual routing is in analyze_sp() in schema_converter.py
+
+- name: output_param_to_out_param
+  pattern: '@(\w+)\s+([\w\(\),\s]+)\s+OUTPUT\b'
+  replacement: 'OUT \1 \2'
+  applies_to: [procedure]
+  confidence_boost: 0.05
+  notes: "OUTPUT parameter → PostgreSQL OUT parameter in function signature"
+
+- name: exec_sp_with_output_caller
+  pattern: '\bEXEC\s+(\w+)\s+(.+?)\s+OUTPUT\b'
+  replacement: 'SELECT \1(\2)'
+  applies_to: [procedure, all]
+  confidence_boost: -0.05
+  notes: "Caller-side: EXEC sp @out OUTPUT must become SELECT sp(...) — flag for review"
+
+- name: set_nocount_on
+  pattern: '\bSET\s+NOCOUNT\s+ON\b'
+  replacement: '-- SET NOCOUNT ON removed (not needed in PostgreSQL)'
+  applies_to: [procedure, function]
+  confidence_boost: 0.04
+
+- name: rowcount_variable
+  pattern: '\b@@ROWCOUNT\b'
+  replacement: '_row_count'
+  applies_to: [procedure, function, trigger]
+  confidence_boost: 0.04
+  notes: "@@ROWCOUNT → GET DIAGNOSTICS _row_count = ROW_COUNT; must be declared"
+
+- name: return_temp_table_to_returns_table
+  pattern: '\bRETURN\b'
+  replacement: 'RETURN QUERY'
+  applies_to: [procedure]
+  confidence_boost: -0.05
+  notes: "Result-set SP: RETURN → RETURN QUERY; function must use RETURNS TABLE(...)"
+
+# ─── Hints (strip these) ─────────────────────────────────────────────────────
+
+- name: nolock_hint
+  pattern: '\bWITH\s*\(\s*NOLOCK\s*\)'
+  replacement: ''
+  applies_to: [all]
+  confidence_boost: 0.05
+
+- name: readpast_hint
+  pattern: '\bWITH\s*\(\s*READPAST\s*\)'
+  replacement: ''
+  applies_to: [all]
+  confidence_boost: 0.05
+
+- name: updlock_hint
+  pattern: '\bWITH\s*\(\s*UPDLOCK\s*\)'
+  replacement: 'FOR UPDATE'
+  applies_to: [all]
+  confidence_boost: 0.04
+
+# ─── Schema references ────────────────────────────────────────────────────────
+
+- name: dbo_schema
+  pattern: '\bdbo\.'
+  replacement: 'public.'
+  applies_to: [all]
+  confidence_boost: 0.03

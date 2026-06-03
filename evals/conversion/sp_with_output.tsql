@@ -1,0 +1,17 @@
+CREATE PROCEDURE dbo.usp_GetOrderTotal
+    @OrderId INT,
+    @Total DECIMAL(18,2) OUTPUT,
+    @ItemCount INT OUTPUT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    
+    SELECT 
+        @Total = SUM(oi.Quantity * oi.UnitPrice),
+        @ItemCount = COUNT(*)
+    FROM dbo.OrderItems oi WITH (NOLOCK)
+    WHERE oi.OrderId = @OrderId;
+    
+    IF @Total IS NULL
+        SET @Total = 0;
+END

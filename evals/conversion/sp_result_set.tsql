@@ -1,0 +1,19 @@
+CREATE PROCEDURE dbo.usp_GetActiveOrders
+    @CustomerId INT,
+    @StatusFilter NVARCHAR(50) = NULL
+AS
+BEGIN
+    SET NOCOUNT ON;
+    
+    SELECT 
+        o.OrderId,
+        o.OrderDate,
+        o.TotalAmount,
+        c.CustomerName
+    FROM dbo.Orders o WITH (NOLOCK)
+    INNER JOIN dbo.Customers c WITH (NOLOCK) ON c.CustomerId = o.CustomerId
+    WHERE o.CustomerId = @CustomerId
+      AND o.IsActive = 1
+      AND (@StatusFilter IS NULL OR o.Status = @StatusFilter)
+    ORDER BY o.OrderDate DESC;
+END

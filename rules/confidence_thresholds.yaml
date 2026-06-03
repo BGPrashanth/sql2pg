@@ -1,0 +1,32 @@
+# Per-object-type confidence thresholds
+# Objects scoring >= threshold are auto-converted; below → FLAGGED for human review
+# These are updated automatically by the learner agent based on observed success rates.
+
+global_threshold: 0.80   # default if object type not listed below
+
+object_types:
+  table: 0.90            # tables are mostly mechanical — high bar before flagging
+  view: 0.82
+  index: 0.92
+  constraint: 0.90
+  function: 0.75         # functions often have complex T-SQL logic
+  procedure: 0.70        # stored procs are the highest-risk objects
+  trigger: 0.68          # triggers often use @@variables and special syntax
+  sequence: 0.95         # sequences are straightforward
+
+# Objects always marked MANUAL regardless of score
+always_manual:
+  - CLR_assembly
+  - linked_server_reference
+  - cross_database_query
+  - sql_variant_column
+  - hierarchyid_column
+  - fulltext_index            # requires PG full-text extension setup
+  - service_broker_object
+
+# Known-safe patterns — skip Claude, apply rules directly (score set to 1.0)
+fast_path_patterns:
+  - simple_create_table       # only basic SQL Server types, no computed columns
+  - identity_column_only      # only change is IDENTITY → GENERATED ALWAYS AS IDENTITY
+  - nolock_only               # only change is removing NOLOCK hints
+  - type_mapping_only         # only data type conversions needed

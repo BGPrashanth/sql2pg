@@ -1,0 +1,41 @@
+# sql2pg-cc migration configuration
+# Run "sql2pg-cc init" to copy this into your DB project repo.
+# Claude Code (VS Code) acts as the reasoning agent — no ANTHROPIC_API_KEY required.
+
+source:
+  # Absolute path to repo root (or "." if running from the repo root)
+  git_repo_path: .
+
+  # Glob patterns to find SQL files (relative to git_repo_path)
+  sql_patterns:
+    - "**/*.sql"
+    - "**/*.dacpac"
+    - "Migrations/**/*.cs"
+
+  database_name: MyDatabase    # used in reports and audit labels
+
+  # Live connection — only needed for migrate-data and validate phases
+  # Leave blank for assess + convert only
+  secret_arn: ""    # arn:aws:secretsmanager:us-east-1:ACCOUNT:secret/mssql-creds
+  host: ""          # mydb.rds.amazonaws.com
+  port: 1433
+
+target:
+  secret_arn: ""    # arn:aws:secretsmanager:us-east-1:ACCOUNT:secret/pg-creds
+  host: ""          # mypg.rds.amazonaws.com
+  port: 5432
+  database: mydb_pg
+
+options:
+  confidence_threshold: 0.80
+  parallel_tables: 4
+  smoke_test_script: ""        # path to smoke test script, or leave blank
+
+aws:
+  region: us-east-1
+  dms_replication_instance_class: dms.r5.large
+  dms_replication_instance_id: sql2pg-cc-replication
+
+audit:
+  enabled: true
+  path: .sql2pg/audit/audit.jsonl

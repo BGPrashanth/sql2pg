@@ -1,0 +1,14 @@
+CREATE PROCEDURE dbo.usp_ArchiveOrders
+    @CutoffDate DATETIME,
+    @ArchiveSchema NVARCHAR(128) = 'archive'
+AS
+BEGIN
+    SET NOCOUNT ON;
+    
+    INSERT INTO archive.Orders
+    SELECT * FROM dbo.Orders WITH (NOLOCK)
+    WHERE OrderDate < @CutoffDate;
+    
+    DELETE FROM dbo.Orders
+    WHERE OrderDate < @CutoffDate;
+END

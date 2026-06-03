@@ -1,0 +1,7 @@
+CREATE TABLE dbo.Products (
+    ProductId INT IDENTITY(1,1) NOT NULL,
+    ProductName NVARCHAR(255) NOT NULL,
+    Price MONEY NOT NULL,
+    IsActive BIT NOT NULL DEFAULT 1,
+    CreatedAt DATETIME NOT NULL DEFAULT GETDATE()
+)

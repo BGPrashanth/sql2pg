@@ -1,0 +1,61 @@
+# SQL Server → PostgreSQL data type mappings
+# Format: SQLSERVER_TYPE: PG_TYPE
+# Types are matched case-insensitively. More specific entries take precedence.
+
+# Numeric
+TINYINT: SMALLINT
+SMALLINT: SMALLINT
+INT: INTEGER
+BIGINT: BIGINT
+BIT: BOOLEAN
+DECIMAL: NUMERIC
+NUMERIC: NUMERIC
+FLOAT: DOUBLE PRECISION
+REAL: REAL
+MONEY: NUMERIC(19,4)
+SMALLMONEY: NUMERIC(10,4)
+
+# String
+CHAR: CHAR
+NCHAR: CHAR
+VARCHAR: VARCHAR
+NVARCHAR: VARCHAR
+NVARCHAR(MAX): TEXT
+VARCHAR(MAX): TEXT
+TEXT: TEXT
+NTEXT: TEXT
+
+# Date/Time
+DATE: DATE
+TIME: TIME WITHOUT TIME ZONE
+DATETIME: TIMESTAMP WITHOUT TIME ZONE
+DATETIME2: TIMESTAMP WITHOUT TIME ZONE
+SMALLDATETIME: TIMESTAMP WITHOUT TIME ZONE
+DATETIMEOFFSET: TIMESTAMP WITH TIME ZONE
+
+# Binary
+BINARY: BYTEA
+VARBINARY: BYTEA
+VARBINARY(MAX): BYTEA
+IMAGE: BYTEA
+ROWVERSION: BYTEA
+TIMESTAMP: BYTEA          # SQL Server TIMESTAMP is a rowversion, not a datetime
+
+# Identifiers
+UNIQUEIDENTIFIER: UUID
+
+# Identity / sequences
+# IDENTITY(seed, increment) is handled by identity_columns plugin → GENERATED ALWAYS AS IDENTITY
+
+# Spatial (manual review required)
+GEOMETRY: geometry          # requires PostGIS extension
+GEOGRAPHY: geography        # requires PostGIS extension
+
+# XML
+XML: XML
+
+# Other
+SQL_VARIANT: TEXT           # lossy — flag for review
+HIERARCHYID: TEXT           # lossy — flag for review
+TABLE: TEXT                 # table-valued variables — flag for review
+CURSOR: TEXT                # cursors — flag for review
